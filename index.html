@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VISORA | Launch Experience</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  background: radial-gradient(circle at center, #020111 0%, #000000 100%);
+  overflow: hidden;
+  color: white;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  font-family: 'Poppins', sans-serif;
+  position: relative;
+}
+
+/* Canvas Background */
+canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+
+/* Countdown Container */
+.countdown-container {
+  text-align: center;
+  z-index: 2;
+  position: relative;
+  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  padding: 40px 30px;
+  border-radius: 20px;
+  box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+  animation: fadeIn 2s ease-out forwards;
+  max-width: 90%;
+}
+
+/* Headline */
+h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.6em, 4vw, 3em);
+  color: #00e5ff;
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px #00e5ff, 0 0 40px #00e5ff;
+  margin-bottom: 20px;
+  animation: pulse 3s infinite alternate;
+}
+
+/* Countdown Text */
+#countdown {
+  font-size: clamp(2em, 8vw, 4.5em);
+  color: #fff;
+  text-shadow: 0 0 15px cyan, 0 0 40px cyan;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+/* Overlay */
+.redirect-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 229, 255, 0.1);
+  z-index: 50;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
+}
+
+.redirect-overlay.active {
+  opacity: 1;
+  background: radial-gradient(circle at center, rgba(0,229,255,0.6) 0%, rgba(0,0,0,0.9) 100%);
+}
+
+/* Keyframes */
+@keyframes fadeIn { to { opacity: 1; } }
+@keyframes pulse {
+  from { text-shadow: 0 0 15px #00e5ff; }
+  to { text-shadow: 0 0 40px #00e5ff, 0 0 80px #00ffff; }
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .countdown-container {
+    padding: 30px;
+    border-radius: 15px;
+  }
+}
+@media (max-width: 768px) {
+  h1 {
+    font-size: clamp(1.2em, 5vw, 2em);
+    letter-spacing: 1.5px;
+  }
+  #countdown {
+    font-size: clamp(1.8em, 7vw, 3.5em);
+  }
+}
+@media (max-width: 480px) {
+  .countdown-container {
+    padding: 25px 20px;
+    border-radius: 12px;
+  }
+  h1 {
+    font-size: 1.2em;
+    margin-bottom: 10px;
+  }
+  #countdown {
+    font-size: 2em;
+    text-shadow: 0 0 10px cyan;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Canvas Background -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- Countdown -->
+<div class="countdown-container" id="countdownContainer">
+  <h1>Something visionary is coming…</h1>
+  <div id="countdown"></div>
+</div>
+
+<!-- Redirect Overlay -->
+<div class="redirect-overlay" id="redirectOverlay"></div>
+
+<!-- Audio -->
+<audio id="bgAudio" preload="auto" playsinline>
+  <source src="No Copyright Background Music - Blockbuster Trailer for trailer movies (mp3cut.net) (2).mp3" type="audio/mpeg">
+</audio>
+<audio id="launchSound" preload="auto" playsinline>
+  <source src="https://cdn.pixabay.com/download/audio/2022/10/19/audio_ef0e3274c7.mp3?filename=futuristic-logo-14673.mp3" type="audio/mpeg">
+</audio>
+<audio id="tickSound" preload="auto" playsinline>
+  <source src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_6a1f5dff2c.mp3?filename=tick-94573.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// === BACKGROUND PARTICLES ===
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + Math.random() * 100;
+    this.size = Math.random() * 3 + 1;
+    this.speedY = Math.random() * 1 + 0.5;
+    this.color = `hsl(${Math.random() * 60 + 160}, 100%, 60%)`;
+  }
+  update() { this.y -= this.speedY; if (this.y < -this.size) this.reset(); }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = this.color;
+    ctx.fill();
+  }
+}
+function initParticles() {
+  for (let i = 0; i < 150; i++) particles.push(new Particle());
+}
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animateParticles);
+}
+initParticles();
+animateParticles();
+
+// === COUNTDOWN TIMER ===
+const countdownDate = new Date("Nov 3, 2025 12:00:00").getTime();
+
+const bgAudio = document.getElementById('bgAudio');
+const launchSound = document.getElementById('launchSound');
+const tickSound = document.getElementById('tickSound');
+const overlay = document.getElementById('redirectOverlay');
+
+let soundOn = false;
+bgAudio.volume = 0.6;
+launchSound.volume = 0.85;
+tickSound.volume = 0.45;
+
+const bgAudioStartSeconds = 5;
+let bgAudioSeeked = false;
+let bgAudioAutoStarted = false;
+
+function seekBgAudioToStartPoint() {
+  if (bgAudioSeeked) return;
+  const doSeek = () => {
+    try {
+      bgAudio.currentTime = bgAudioStartSeconds;
+      bgAudioSeeked = true;
+    } catch (e) {}
+  };
+  if (bgAudio.readyState >= 1) {
+    doSeek();
+  } else {
+    bgAudio.addEventListener('loadedmetadata', doSeek, { once: true });
+  }
+}
+
+bgAudio.addEventListener('play', () => {
+  if (!bgAudioSeeked || bgAudio.currentTime < (bgAudioStartSeconds - 0.1)) {
+    seekBgAudioToStartPoint();
+  }
+}, { once: true });
+
+const countdownInterval = setInterval(() => {
+  const now = new Date().getTime();
+  const distance = countdownDate - now;
+
+  if (distance < 0) {
+    clearInterval(countdownInterval);
+    launchEvent();
+    return;
+  }
+
+  const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+  document.getElementById('countdown').innerHTML =
+    `${days}d ${hours}h ${minutes}m ${seconds}s`;
+
+  if (soundOn && distance >= 0) {
+    try { tickSound.currentTime = 0; } catch (e) {}
+    tickSound.play().catch(() => {});
+  }
+
+  if (!bgAudioAutoStarted && distance > 0) {
+    seekBgAudioToStartPoint();
+    bgAudio.play().then(() => { soundOn = true; }).catch(() => {});
+    bgAudioAutoStarted = true;
+  }
+}, 1000);
+
+function launchEvent() {
+  document.getElementById('countdownContainer').style.display = 'none';
+  overlay.classList.add("active");
+  try { bgAudio.pause(); } catch (e) {}
+  launchSound.play().catch(() => {});
+  setTimeout(() => {
+    window.location.href = "https://book-visora.vercel.app/";
+  }, 3000);
+}
+</script>
+</body>
+</html>
